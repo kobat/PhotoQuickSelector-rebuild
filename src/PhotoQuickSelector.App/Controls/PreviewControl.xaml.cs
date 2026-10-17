@@ -376,6 +376,9 @@ public sealed partial class PreviewControl : UserControl
 
         // 「切替時のみ」オーバーレイの保持／フェード時間。
         ApplyOverlayFadeTimings(s);
+
+        // 鮮鋭度解析のタイル一辺（変化時は不一致の計算済み結果を破棄して焦点写真から再計算）。
+        ApplySharpnessTileSize(s.SharpnessTileSize);
     }
 
     /// <summary>

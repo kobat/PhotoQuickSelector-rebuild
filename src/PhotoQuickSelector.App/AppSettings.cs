@@ -100,6 +100,27 @@ public sealed class AppSettings
     /// <summary>プレビューの鮮鋭度スコア表示モード（S キーで巡回）。</summary>
     public SharpnessMode SharpnessMode { get; set; } = SharpnessMode.None;
 
+    /// <summary>鮮鋭度解析（Tenengrad・被写体領域・比較4手法共通）のタイル一辺 px の選択肢。</summary>
+    /// <remarks>
+    /// 小さすぎると比較手法・被写体領域の固定サンプル数下限（エッジ幅 100・方向ビン 50）を満たすタイルが激減し、
+    /// 大きすぎると解析の並列単位（タイル 1 段＝1 バンド）が減って多コア機で遅くなるため、この範囲に限る。
+    /// </remarks>
+    public static IReadOnlyList<int> SharpnessTileSizeChoices { get; } = new[] { 128, 192, 256, 384, 512 };
+
+    /// <summary>鮮鋭度解析のタイル一辺 px（高度な設定）。値の異なる結果どうしは比較できない。
+    /// 選択肢外の値は <see cref="NormalizeSharpnessTileSize"/> で最寄りの選択肢へ丸めて使う。</summary>
+    public int SharpnessTileSize { get; set; } = 256;
+
+    /// <summary><paramref name="value"/> を <see cref="SharpnessTileSizeChoices"/> の最寄り値へ丸める
+    /// （設定ファイルの手編集等で選択肢外になった場合の保護）。</summary>
+    public static int NormalizeSharpnessTileSize(int value)
+    {
+        int best = SharpnessTileSizeChoices[0];
+        foreach (var c in SharpnessTileSizeChoices)
+            if (Math.Abs(c - value) < Math.Abs(best - value)) best = c;
+        return best;
+    }
+
     /// <summary>「リネームしてコピー」で最後に使ったファイル名テンプレート（次回の初期値）。</summary>
     public string CopyRenameTemplate { get; set; } = "{name}";
 

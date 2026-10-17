@@ -284,8 +284,9 @@ public sealed partial class PhotoStatusBar : UserControl
             s.MaxConcurrentDecodes = dialog.MaxConcurrentDecodes;
             s.RateBudget = dialog.RateBudget;
             s.RateWindowMs = dialog.RateWindowMs;
+            s.SharpnessTileSize = dialog.SharpnessTileSize;
             s.Save();
-            // ズーム段・先読み・レート・キャッシュ予算はプレビューへ即時反映（同時デコード数のみ再起動後）。
+            // ズーム段・先読み・レート・キャッシュ予算・鮮鋭度タイルはプレビューへ即時反映（同時デコード数のみ再起動後）。
             SettingsChanged?.Invoke(this, EventArgs.Empty);
         }
     }

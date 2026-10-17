@@ -22,6 +22,9 @@ public sealed partial class SettingsDialog : ContentDialog
         InitializeComponent();
         // ContentDialog は既定で幅を ContentDialogMaxWidth（≈548）にクランプするため広げる。
         Resources["ContentDialogMaxWidth"] = 700.0;
+
+        foreach (var size in AppSettings.SharpnessTileSizeChoices)
+            SharpnessTileCombo.Items.Add(new ComboBoxItem { Content = $"{size} px", Tag = size });
     }
 
     // --- 編集中の値（保存時に呼び出し側が読み取る） ---
@@ -60,6 +63,24 @@ public sealed partial class SettingsDialog : ContentDialog
     public int RateBudget => (int)System.Math.Round(Val(RateBudgetBox, Defaults.RateBudget));
     public int RateWindowMs => (int)System.Math.Round(Val(RateWindowBox, Defaults.RateWindowMs));
 
+    /// <summary>編集中の鮮鋭度タイル一辺 px（未選択なら既定）。</summary>
+    public int SharpnessTileSize =>
+        (SharpnessTileCombo.SelectedItem as ComboBoxItem)?.Tag is int size ? size : Defaults.SharpnessTileSize;
+
+    /// <summary>タイルサイズのコンボを <paramref name="size"/>（選択肢外は最寄り値）に合わせる。</summary>
+    private void SelectSharpnessTileSize(int size)
+    {
+        int normalized = AppSettings.NormalizeSharpnessTileSize(size);
+        foreach (var item in SharpnessTileCombo.Items)
+        {
+            if (item is ComboBoxItem { Tag: int tag } && tag == normalized)
+            {
+                SharpnessTileCombo.SelectedItem = item;
+                return;
+            }
+        }
+    }
+
     /// <summary>NumberBox の値を取り出す。空欄（NaN）のときは既定値へフォールバックする。</summary>
     private static double Val(NumberBox box, double fallback) =>
         double.IsNaN(box.Value) ? fallback : box.Value;
@@ -85,6 +106,7 @@ public sealed partial class SettingsDialog : ContentDialog
         ConcurrencyBox.Value = settings.MaxConcurrentDecodes;
         RateBudgetBox.Value = settings.RateBudget;
         RateWindowBox.Value = settings.RateWindowMs;
+        SelectSharpnessTileSize(settings.SharpnessTileSize);
     }
 
     // --- ズーム段の整形／解析（表示はパーセント、内部は倍率） ---
@@ -170,4 +192,7 @@ public sealed partial class SettingsDialog : ContentDialog
         RateBudgetBox.Value = Defaults.RateBudget;
         RateWindowBox.Value = Defaults.RateWindowMs;
     }
+
+    private void ResetSharpnessTile_Click(object sender, RoutedEventArgs e) =>
+        SelectSharpnessTileSize(Defaults.SharpnessTileSize);
 }

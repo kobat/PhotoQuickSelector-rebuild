@@ -4280,3 +4280,28 @@ csproj `<Version>` を 0.2.3 に更新（`Package.appxmanifest` は前回リリ�
   `main` へ push → `v0.2.3` タグ → `dotnet publish -p:PublishProfile=win-x64-singlefile` → `gh release create`
   （Pre-release・`PhotoQuickSelector-0.2.3-win-x64.zip` 添付）→ 次サイクル開始コミット（csproj 0.2.4-dev・appxmanifest 0.2.4.0）。
   `dotnet test` 312 件緑。
+
+## 鮮鋭度: タイルサイズの設定化（2026-10-17）
+
+鮮鋭度解析のタイル一辺 px（従来は App 側で既定 256 固定）を、設定＞高度な設定「鮮鋭度のタイルサイズ」から
+選べるようにした（`AppSettings.SharpnessTileSize`・既定 256）。Core は既にオプションで受けられたので変更なし。
+
+- **選択肢はプリセット 5 段**（128／192／256／384／512＝`AppSettings.SharpnessTileSizeChoices`。選択肢外の値は
+  `NormalizeSharpnessTileSize` で最寄りへ丸める）。自由入力にしない理由: 小さすぎると比較手法・被写体領域の
+  固定サンプル数下限（エッジ幅 `MinEdgesPerTile`=100・方向ビン `MinEdgesPerBin`=50）を満たすタイルが激減し、
+  大きすぎると解析の並列単位（タイル 1 段＝1 バンド）が減って多コア機で遅くなる（α1 縦 5760px で 512→11 段・1024→5 段）。
+- **Tenengrad・被写体領域・比較 4 手法で共通の 1 値**（オレンジ枠とシアン枠の粒度を一致させる）。
+- **値への影響**: 全体値・AF 窓値・全体異方性は不変。最大タイル（小さいほど上がりやすい・大きいほど背景で薄まる）・
+  被写体領域（タイル数・外接矩形・ブレ幅）・比較手法のタイル値が変わる＝**サイズの異なる値どうしは比較不可**。
+  256px で行った 151 枚の目視突き合わせ（改善①）の目安は他サイズでは取り直しが要る。
+- **再計算の方式＝結果にタイルサイズを持たせる**（世代番号案は不採用）。`SharpnessScore`／`SubjectRegionScore` は
+  元々 `TileSize` を持っており、`SharpnessExtraScores` にも `TileSize` を追加。
+  - 設定変更時（`PreviewControl.ApplySharpnessTileSize`。`ApplyPreviewSettings` 経由）: オプションを差し替え
+    （volatile 参照・レコードの `with`）、進行中ジョブを取り消し、全写真で計算時サイズが**新しい値と異なる結果だけ**を
+    破棄（`PhotoItemViewModel.DropSharpnessNotMatching`）→ 焦点写真を再計算。
+  - 書き込み直前の照合（`IsCurrentTileSize`）: 計算途中で設定が変わり古いサイズの結果が後から届いても捨てる。
+    世代番号と違い、256→512→256 と往復した場合の 256 の結果は条件が同じなので正しく採用される。
+  - 先読み済みでデコード完了フックが再来しない写真は、焦点が移った時点で計算し直す（キャッシュ全枚数の一括再計算はしない）。
+- **表示**: 画像情報パネルの鮮鋭度グループ末尾に「タイルサイズ ○ px」行（`Sharp_TileSize`）。設定値ではなく
+  **結果に記録された値**を出す。ルーペオーバーレイ（基本／コンパクト）には出さない。
+- 実機目視はユーザーが確認済み（2026-10-17・問題なし）。ビルド成功・`dotnet test` 312 件緑。

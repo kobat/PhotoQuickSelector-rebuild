@@ -34,7 +34,7 @@ namespace PhotoQuickSelector_App.Controls;
 /// <para>
 /// <b>画像情報パネル（<see cref="Rows"/>）は Compact でも簡略化しない</b>＝<see cref="Rows"/>/
 /// <see cref="TenengradRows"/> は <see cref="SharpnessMode.Compact"/> を <see cref="SharpnessMode.Tenengrad"/>
-/// と同一に扱い、6行＋注記をそのまま出す。ルーペ／詳細情報オーバーレイ側だけが <see cref="CompactRows"/>／
+/// と同一に扱い、6行＋注記（画像情報パネルはさらに末尾にタイルサイズ行）をそのまま出す。ルーペ／詳細情報オーバーレイ側だけが <see cref="CompactRows"/>／
 /// <c>PhotoItemViewModel.SharpnessCompactText</c> へ切り替える（呼び出し元の可視性バインディングで分岐）。
 /// 比較 4 手法の行は <see cref="SharpnessMode.All"/> のときだけ追加する。モード変更で <see cref="Rows"/> の
 /// 行数が変わるため、モード変更時は呼び出し側（<c>PreviewControl.ExifPanel.cs</c> の <c>RenderExifForFocus</c>）
@@ -57,6 +57,7 @@ public sealed class SharpnessInfoSection
     private readonly EvaluationInfoRow _subjectRegion = new(Loc.Get("Sharp_SubjectRegion"));
     private readonly EvaluationInfoRow _global = new(Loc.Get("Sharp_Global"));
     private readonly EvaluationInfoRow _anisotropy = new(Loc.Get("Sharp_Anisotropy"));
+    private readonly EvaluationInfoRow _tileSize = new(Loc.Get("Sharp_TileSize"));
     private readonly EvaluationInfoRow _lapv = new(Loc.Get("Sharp_LapV"));
     private readonly EvaluationInfoRow _brenner = new(Loc.Get("Sharp_Brenner"));
     private readonly EvaluationInfoRow _reblur = new(Loc.Get("Sharp_Reblur"));
@@ -158,14 +159,29 @@ public sealed class SharpnessInfoSection
             SetComputing(_subjectBlurCompact, _subjectRegionCompact);
         }
 
-        // 並びは 最大タイル→ブレ幅→被写体領域→AF窓→全体→異方性（最大タイルを先頭に＝画面上のオレンジ枠、
-        // 被写体領域をその直後に＝画面上のシアン枠と対応させる）。
+        // タイルサイズは設定値ではなく結果に記録された値を出す（表示中の値が何 px で計算されたかと必ず一致させる）。
+        // 3 結果は同じ設定値で計算され、不一致の結果は破棄済みなので、どれか 1 つから取れば足りる。
+        int? tileSize = photo.Sharpness?.TileSize ?? photo.SubjectRegion?.TileSize;
+        if (tileSize is { } size)
+        {
+            _tileSize.Value = size.ToString(CultureInfo.InvariantCulture) + " px";
+            _tileSize.UpdatedAtText = "";
+        }
+        else
+        {
+            SetComputing(_tileSize);
+        }
+
+        // 並びは 最大タイル→ブレ幅→被写体領域→AF窓→全体→異方性→タイルサイズ（最大タイルを先頭に＝画面上の
+        // オレンジ枠、被写体領域をその直後に＝画面上のシアン枠と対応させる）。タイルサイズ行は画像情報パネル
+        // （Rows）だけに出し、ルーペオーバーレイ（TenengradRows/CompactRows）には出さない。
         Rows.Add(_maxTile);
         Rows.Add(_subjectBlur);
         Rows.Add(_subjectRegion);
         Rows.Add(_afWindow);
         Rows.Add(_global);
         Rows.Add(_anisotropy);
+        Rows.Add(_tileSize);
         TenengradRows.Add(_maxTile);
         TenengradRows.Add(_subjectBlur);
         TenengradRows.Add(_subjectRegion);

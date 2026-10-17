@@ -35,11 +35,44 @@ namespace PhotoQuickSelector_App.Controls;
 /// </summary>
 public sealed partial class PreviewControl
 {
-    /// <summary>Tenengrad 計算に使う既定オプション（タイル 256px・閾値 32。CLAUDE.md の SharpnessAnalyzer 既定と同じ）。</summary>
-    private static readonly SharpnessOptions DefaultSharpnessOptions = new();
+    /// <summary>
+    /// Tenengrad（と比較 4 手法のタイル一辺）の計算オプション。タイル一辺は <see cref="AppSettings.SharpnessTileSize"/>
+    /// （<see cref="ApplySharpnessTileSize"/> で差し替え）、それ以外は既定値。<see cref="OnFrameDecoded"/> が
+    /// ワーカースレッドで読むため volatile な参照差し替えのみで更新する（レコード自体は不変）。
+    /// </summary>
+    private volatile SharpnessOptions _sharpnessOptions = new();
 
-    /// <summary>被写体領域（<see cref="SubjectRegionAnalyzer"/>）計算に使う既定オプション。</summary>
-    private static readonly SubjectRegionOptions DefaultSubjectRegionOptions = new();
+    /// <summary>被写体領域（<see cref="SubjectRegionAnalyzer"/>）の計算オプション。タイル一辺は
+    /// <see cref="_sharpnessOptions"/> と常に同じ値にそろえる（オレンジ枠とシアン枠の粒度を一致させる）。</summary>
+    private volatile SubjectRegionOptions _subjectRegionOptions = new();
+
+    /// <summary>
+    /// 鮮鋭度解析のタイル一辺 px を設定する（<see cref="ApplyPreviewSettings"/> から呼ぶ）。値が変わったら、
+    /// 計算時のタイルサイズが新しい値と異なる結果を全写真から破棄し、焦点写真を計算し直す。
+    /// 計算途中で古いサイズの結果が後から届いても、書き込み直前のタイルサイズ照合
+    /// （<see cref="IsCurrentTileSize"/>）で捨てるので混入しない。
+    /// </summary>
+    private void ApplySharpnessTileSize(int tileSize)
+    {
+        tileSize = AppSettings.NormalizeSharpnessTileSize(tileSize);
+        if (_sharpnessOptions.TileSize == tileSize) return;
+
+        _sharpnessOptions = _sharpnessOptions with { TileSize = tileSize };
+        _subjectRegionOptions = _subjectRegionOptions with { TileSize = tileSize };
+
+        CancelSharpnessJob();
+        if (_viewModel == null) return;
+        foreach (var photo in _viewModel.AllPhotos) photo.DropSharpnessNotMatching(tileSize);
+
+        // 破棄で焦点写真の値変更イベントは出るが、モード None 等で行が更新されない経路もあるため明示的に書き直す。
+        RefreshSharpnessRowsForFocus();
+        ZoomCanvas.Invalidate();
+        NavCanvas.Invalidate();
+        EnsureFocusedSharpness();
+    }
+
+    /// <summary>結果のタイル一辺 px が現在の設定と一致するか（UI スレッドでの書き込み直前に照合する）。</summary>
+    private bool IsCurrentTileSize(int tileSize) => tileSize == _sharpnessOptions.TileSize;
 
     /// <summary>
     /// 現在の鮮鋭度表示モード。<see cref="OnFrameDecoded"/> はワーカースレッドから呼ばれるため、
@@ -97,8 +130,11 @@ public sealed partial class PreviewControl
         {
             var afWindow = SharpnessAnalyzer.AfWindowFor(photo.Meta, frame.Width, frame.Height);
             var score = SharpnessAnalyzer.Analyze(
-                frame.Bytes, frame.Width, frame.Height, frame.Width * 4, DefaultSharpnessOptions, afWindow);
-            DispatcherQueue.TryEnqueue(() => photo.Sharpness = score);
+                frame.Bytes, frame.Width, frame.Height, frame.Width * 4, _sharpnessOptions, afWindow);
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (IsCurrentTileSize(score.TileSize)) photo.Sharpness = score;
+            });
         }
         catch (Exception ex)
         {
@@ -160,16 +196,23 @@ public sealed partial class PreviewControl
             var frame = lease.Frame;
             var meta = photo.Meta;
             var afWindow = SharpnessAnalyzer.AfWindowFor(meta, frame.Width, frame.Height);
+            // ジョブ開始時点のオプションで通す（途中で設定が変わっても 1 ジョブ内のタイルサイズは不変）。
+            var sharpnessOptions = _sharpnessOptions;
+            var subjectOptions = _subjectRegionOptions;
+            int tileSize = sharpnessOptions.TileSize;
 
             if (computeTenengrad)
             {
                 var score = await Task.Run(
                     () => SharpnessAnalyzer.Analyze(
                         frame.Bytes, frame.Width, frame.Height, frame.Width * 4,
-                        DefaultSharpnessOptions, afWindow, token),
+                        sharpnessOptions, afWindow, token),
                     token);
                 token.ThrowIfCancellationRequested();
-                DispatcherQueue.TryEnqueue(() => photo.Sharpness = score);
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (IsCurrentTileSize(score.TileSize)) photo.Sharpness = score;
+                });
             }
 
             if (computeSubject)
@@ -177,10 +220,13 @@ public sealed partial class PreviewControl
                 var subjectScore = await Task.Run(
                     () => SubjectRegionAnalyzer.Analyze(
                         frame.Bytes, frame.Width, frame.Height, frame.Width * 4,
-                        DefaultSubjectRegionOptions, afWindow, token),
+                        subjectOptions, afWindow, token),
                     token);
                 token.ThrowIfCancellationRequested();
-                DispatcherQueue.TryEnqueue(() => photo.SubjectRegion = subjectScore);
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (IsCurrentTileSize(subjectScore.TileSize)) photo.SubjectRegion = subjectScore;
+                });
             }
 
             if (computeExtras)
@@ -190,31 +236,34 @@ public sealed partial class PreviewControl
                     // 全 4 手法完了して初めて 1 個のレコードにまとめる（部分結果は保持しない仕様）。
                     var lapv = SharpnessMetrics.Compute(
                         SharpnessMetric.LaplacianVariance, frame.Bytes, frame.Width, frame.Height,
-                        frame.Width * 4, DefaultSharpnessOptions.TileSize, afWindow,
+                        frame.Width * 4, tileSize, afWindow,
                         cancellationToken: token);
                     token.ThrowIfCancellationRequested();
 
                     var brenner = SharpnessMetrics.Compute(
                         SharpnessMetric.Brenner, frame.Bytes, frame.Width, frame.Height,
-                        frame.Width * 4, DefaultSharpnessOptions.TileSize, afWindow,
+                        frame.Width * 4, tileSize, afWindow,
                         cancellationToken: token);
                     token.ThrowIfCancellationRequested();
 
                     var reblur = SharpnessMetrics.Compute(
                         SharpnessMetric.Reblur, frame.Bytes, frame.Width, frame.Height,
-                        frame.Width * 4, DefaultSharpnessOptions.TileSize, afWindow,
+                        frame.Width * 4, tileSize, afWindow,
                         cancellationToken: token);
                     token.ThrowIfCancellationRequested();
 
                     var edgeWidth = SharpnessMetrics.Compute(
                         SharpnessMetric.EdgeWidth, frame.Bytes, frame.Width, frame.Height,
-                        frame.Width * 4, DefaultSharpnessOptions.TileSize, afWindow,
-                        threshold: DefaultSharpnessOptions.Threshold, cancellationToken: token);
+                        frame.Width * 4, tileSize, afWindow,
+                        threshold: sharpnessOptions.Threshold, cancellationToken: token);
 
-                    return new SharpnessExtraScores(lapv, brenner, reblur, edgeWidth);
+                    return new SharpnessExtraScores(lapv, brenner, reblur, edgeWidth, tileSize);
                 }, token);
                 token.ThrowIfCancellationRequested();
-                DispatcherQueue.TryEnqueue(() => photo.SharpnessExtras = extras);
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (IsCurrentTileSize(extras.TileSize)) photo.SharpnessExtras = extras;
+                });
             }
         }
         catch (OperationCanceledException)

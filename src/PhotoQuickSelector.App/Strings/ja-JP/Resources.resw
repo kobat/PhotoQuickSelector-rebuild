@@ -417,7 +417,13 @@
     <value>フェード時間 (ms)</value>
   </data>
   <data name="Settings_AdvancedIntro.Text" xml:space="preserve">
-    <value>プレビューの先読みキャッシュの動作を調整します。通常は既定のままで問題ありません。</value>
+    <value>プレビューの先読みキャッシュと鮮鋭度解析の動作を調整します。通常は既定のままで問題ありません。</value>
+  </data>
+  <data name="Settings_SharpnessTileHeader.Text" xml:space="preserve">
+    <value>鮮鋭度のタイルサイズ</value>
+  </data>
+  <data name="Settings_SharpnessTileNote.Text" xml:space="preserve">
+    <value>鮮鋭度スコア（最大タイル・被写体領域・比較手法）を計算するタイルの一辺 (px) です。小さいほど細部の局所的なピントを拾いやすく、大きいほど背景を含めて平均化されます。サイズの異なる値どうしは比較できません。変更すると計算済みの値は破棄され、表示中の写真から計算し直します。</value>
   </data>
   <data name="Settings_CacheBudgetHeader.Text" xml:space="preserve">
     <value>キャッシュ容量予算 (GB)</value>
@@ -574,6 +580,9 @@
   </data>
   <data name="Sharp_Computing" xml:space="preserve">
     <value>計算中…</value>
+  </data>
+  <data name="Sharp_TileSize" xml:space="preserve">
+    <value>タイルサイズ</value>
   </data>
   <data name="Sharp_SubjectRegion" xml:space="preserve">
     <value>被写体領域</value>

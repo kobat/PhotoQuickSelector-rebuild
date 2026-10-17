@@ -146,7 +146,7 @@
                 <StackPanel Spacing="18" Padding="2,4,12,4">
 
                     <TextBlock x:Uid="Settings_AdvancedIntro"
-                               Text="プレビューの先読みキャッシュの動作を調整します。通常は既定のままで問題ありません。"
+                               Text="プレビューの先読みキャッシュと鮮鋭度解析の動作を調整します。通常は既定のままで問題ありません。"
                                TextWrapping="Wrap"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
@@ -272,6 +272,23 @@
                                            SpinButtonPlacementMode="Compact" />
                             </StackPanel>
                         </StackPanel>
+                    </StackPanel>
+
+                    <!-- 鮮鋭度解析のタイルサイズ（選択肢は AppSettings.SharpnessTileSizeChoices をコードで流し込む） -->
+                    <StackPanel Spacing="6">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Uid="Settings_SharpnessTileHeader" Text="鮮鋭度のタイルサイズ" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <HyperlinkButton Grid.Column="1" x:Uid="Settings_ResetGroup" Content="既定に戻す" Click="ResetSharpnessTile_Click" />
+                        </Grid>
+                        <TextBlock x:Uid="Settings_SharpnessTileNote"
+                                   Text="鮮鋭度スコア（最大タイル・被写体領域・比較手法）を計算するタイルの一辺 (px) です。小さいほど細部の局所的なピントを拾いやすく、大きいほど背景を含めて平均化されます。サイズの異なる値どうしは比較できません。変更すると計算済みの値は破棄され、表示中の写真から計算し直します。"
+                                   TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <ComboBox x:Name="SharpnessTileCombo" MinWidth="160" />
                     </StackPanel>
 
                 </StackPanel>

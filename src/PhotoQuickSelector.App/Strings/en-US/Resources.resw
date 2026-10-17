@@ -417,7 +417,13 @@
     <value>Fade time (ms)</value>
   </data>
   <data name="Settings_AdvancedIntro.Text" xml:space="preserve">
-    <value>Tunes the behavior of the preview prefetch cache. The defaults are fine for most cases.</value>
+    <value>Tunes the behavior of the preview prefetch cache and sharpness analysis. The defaults are fine for most cases.</value>
+  </data>
+  <data name="Settings_SharpnessTileHeader.Text" xml:space="preserve">
+    <value>Sharpness tile size</value>
+  </data>
+  <data name="Settings_SharpnessTileNote.Text" xml:space="preserve">
+    <value>Edge length (px) of the tiles used to compute sharpness scores (max tile, subject region, comparison metrics). Smaller tiles pick up local focus on fine detail; larger tiles average in more of the background. Values computed with different tile sizes are not comparable. Changing this discards computed values and recomputes starting from the photo being viewed.</value>
   </data>
   <data name="Settings_CacheBudgetHeader.Text" xml:space="preserve">
     <value>Cache budget (GB)</value>
@@ -574,6 +580,9 @@
   </data>
   <data name="Sharp_Computing" xml:space="preserve">
     <value>Computing…</value>
+  </data>
+  <data name="Sharp_TileSize" xml:space="preserve">
+    <value>Tile size</value>
   </data>
   <data name="Sharp_SubjectRegion" xml:space="preserve">
     <value>Subject region</value>
