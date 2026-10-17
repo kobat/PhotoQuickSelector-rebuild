@@ -47,7 +47,8 @@ public sealed partial class PreviewControl
     private volatile SubjectRegionOptions _subjectRegionOptions = new();
 
     /// <summary>
-    /// 鮮鋭度解析のタイル一辺 px を設定する（<see cref="ApplyPreviewSettings"/> から呼ぶ）。値が変わったら、
+    /// 鮮鋭度解析のタイル一辺 px を設定する（ViewModel 注入時と <see cref="MainViewModel.SharpnessTileSize"/> の
+    /// 変更通知から呼ぶ。メニュー・設定ダイアログはどちらもこのプロパティへ書く）。値が変わったら、
     /// 計算時のタイルサイズが新しい値と異なる結果を全写真から破棄し、焦点写真を計算し直す。
     /// 計算途中で古いサイズの結果が後から届いても、書き込み直前のタイルサイズ照合
     /// （<see cref="IsCurrentTileSize"/>）で捨てるので混入しない。
@@ -102,6 +103,7 @@ public sealed partial class PreviewControl
     {
         if (_viewModel == null) return;
         _sharpnessModeSnapshot = _viewModel.SharpnessMode;
+        ApplySharpnessTileSize(_viewModel.SharpnessTileSize);
         SubscribeSharpnessWatchedPhoto(_viewModel.FocusedPhoto);
         UpdateSharpnessLoupeOverlayVisibility();
     }

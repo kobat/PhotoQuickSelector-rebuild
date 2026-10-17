@@ -197,6 +197,9 @@
   <data name="Menu_SharpnessAll.Text" xml:space="preserve">
     <value>All methods</value>
   </data>
+  <data name="Menu_SharpnessTileFormat" xml:space="preserve">
+    <value>Tile: {0} px</value>
+  </data>
   <data name="Menu_FileSub.Text" xml:space="preserve">
     <value>File</value>
   </data>
@@ -943,6 +946,9 @@ Log: {1}</value>
   </data>
   <data name="PvCtx_SharpnessAll" xml:space="preserve">
     <value>All methods</value>
+  </data>
+  <data name="PvCtx_SharpnessTileFormat" xml:space="preserve">
+    <value>Tile: {0} px</value>
   </data>
 
   <data name="BulkWarn_Title" xml:space="preserve">

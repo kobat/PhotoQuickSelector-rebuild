@@ -197,6 +197,9 @@
   <data name="Menu_SharpnessAll.Text" xml:space="preserve">
     <value>全ての手法</value>
   </data>
+  <data name="Menu_SharpnessTileFormat" xml:space="preserve">
+    <value>タイル: {0} px</value>
+  </data>
   <data name="Menu_FileSub.Text" xml:space="preserve">
     <value>ファイル</value>
   </data>
@@ -943,6 +946,9 @@
   </data>
   <data name="PvCtx_SharpnessAll" xml:space="preserve">
     <value>全ての手法</value>
+  </data>
+  <data name="PvCtx_SharpnessTileFormat" xml:space="preserve">
+    <value>タイル: {0} px</value>
   </data>
 
   <data name="BulkWarn_Title" xml:space="preserve">

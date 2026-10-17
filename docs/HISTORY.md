@@ -4305,3 +4305,19 @@ csproj `<Version>` を 0.2.3 に更新（`Package.appxmanifest` は前回リリ�
 - **表示**: 画像情報パネルの鮮鋭度グループ末尾に「タイルサイズ ○ px」行（`Sharp_TileSize`）。設定値ではなく
   **結果に記録された値**を出す。ルーペオーバーレイ（基本／コンパクト）には出さない。
 - 実機目視はユーザーが確認済み（2026-10-17・問題なし）。ビルド成功・`dotnet test` 312 件緑。
+
+### メニューからの変更（2026-10-17）
+
+ハンバーガー「プレビュー▶鮮鋭度」とメイン画像の右クリック「鮮鋭度」の両方で、モード 4 択の下に**区切り線＋
+タイルサイズのラジオ群**（「タイル: ○ px」×5）を追加（構図グリッドの「種類／基準」と同じ 2 群構成）。キー割当なし
+（`Shift+S` は未使用のまま。巡回は段を飛ばしにくく、切り替えごとに再計算が走るため見送り）。
+
+- **値の経路を一本化**: `MainViewModel.SharpnessTileSize`（`[ObservableProperty]`）を新設し、メニュー・設定ダイアログの
+  どちらもここへ書く（`Settings` へは in-memory 反映・実保存は終了時／設定ダイアログ保存時＝`SharpnessMode` と同じ流儀）。
+  プレビューは `OnViewModelPropertyChanged` で受けて `ApplySharpnessTileSize`。ViewModel 注入時
+  （`InitializeSharpnessForViewModel`）にも適用する。`ApplyPreviewSettings` からの呼び出しは撤去。
+- ハンバーガー側の項目は XAML ではなく `AppSettings.SharpnessTileSizeChoices` からコード生成
+  （`PhotoStatusBar.BuildSharpnessTileItems`。選択肢の二重管理を避ける）。チェックは `Menu_Opening` で同期。
+- モード「なし」でもタイル項目は選べる（次に表示したときそのサイズで計算）。ハンバーガー側は既存どおり
+  プレビュー中のみ有効（`PreviewSubItem`）。
+- ビルド成功・`dotnet test` 312 件緑。実機目視はユーザーが確認済み（2026-10-17・問題なし）。

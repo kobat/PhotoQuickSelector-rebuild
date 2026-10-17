@@ -139,6 +139,14 @@ public sealed partial class PreviewControl
             vm.SharpnessMode == SharpnessMode.Tenengrad, "S", () => vm.SharpnessMode = SharpnessMode.Tenengrad));
         sharpnessSub.Items.Add(RadioItem(Loc.Get("PvCtx_SharpnessAll"), "PvSharpness",
             vm.SharpnessMode == SharpnessMode.All, "S", () => vm.SharpnessMode = SharpnessMode.All));
+        // 区切り線の下にタイルサイズ（構図グリッドの種類／基準と同じ 2 群構成。モード「なし」でも選べる）。
+        sharpnessSub.Items.Add(new MenuFlyoutSeparator());
+        foreach (var size in AppSettings.SharpnessTileSizeChoices)
+        {
+            sharpnessSub.Items.Add(RadioItem(
+                string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc.Get("PvCtx_SharpnessTileFormat"), size),
+                "PvSharpnessTile", vm.SharpnessTileSize == size, null, () => vm.SharpnessTileSize = size));
+        }
         flyout.Items.Add(sharpnessSub);
 
         // --- 評価／ファイル連携（焦点の1枚のみが対象。選択集合は不問） ---

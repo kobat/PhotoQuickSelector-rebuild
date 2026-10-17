@@ -376,9 +376,7 @@ public sealed partial class PreviewControl : UserControl
 
         // 「切替時のみ」オーバーレイの保持／フェード時間。
         ApplyOverlayFadeTimings(s);
-
-        // 鮮鋭度解析のタイル一辺（変化時は不一致の計算済み結果を破棄して焦点写真から再計算）。
-        ApplySharpnessTileSize(s.SharpnessTileSize);
+        // 鮮鋭度のタイル一辺はここでは扱わない（MainViewModel.SharpnessTileSize の変更通知で反映）。
     }
 
     /// <summary>
@@ -503,6 +501,9 @@ public sealed partial class PreviewControl : UserControl
                 ZoomCanvas.Invalidate();
                 NavCanvas.Invalidate();
                 if (_loupeAutoPositionPending) ScrollZoomToSharpestOrFocus();
+                break;
+            case nameof(MainViewModel.SharpnessTileSize):
+                ApplySharpnessTileSize(_viewModel?.SharpnessTileSize ?? 0);
                 break;
         }
     }

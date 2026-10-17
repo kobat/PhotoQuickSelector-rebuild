@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using PhotoQuickSelector_App.ViewModels;
@@ -17,7 +19,37 @@ public sealed partial class PhotoStatusBar : UserControl
 {
     private MainViewModel? _viewModel;
 
-    public PhotoStatusBar() => InitializeComponent();
+    public PhotoStatusBar()
+    {
+        InitializeComponent();
+        BuildSharpnessTileItems();
+    }
+
+    /// <summary>「鮮鋭度」サブメニュー後半のタイルサイズ項目（<see cref="AppSettings.SharpnessTileSizeChoices"/> と同順）。</summary>
+    private readonly List<(RadioMenuFlyoutItem Item, int Size)> _sharpnessTileItems = new();
+
+    /// <summary>
+    /// 「鮮鋭度」サブメニューのモード項目（XAML 定義）の下に、区切り線＋タイルサイズのラジオ群を追加する
+    /// （構図グリッドの「種類／基準」と同じ 2 群構成）。選択肢を二重管理しないよう XAML ではなくコードで生成する。
+    /// </summary>
+    private void BuildSharpnessTileItems()
+    {
+        SharpnessSubItem.Items.Add(new MenuFlyoutSeparator());
+        foreach (var size in AppSettings.SharpnessTileSizeChoices)
+        {
+            var item = new RadioMenuFlyoutItem
+            {
+                Text = string.Format(CultureInfo.InvariantCulture, Loc.Get("Menu_SharpnessTileFormat"), size),
+                GroupName = "MenuSharpnessTile",
+            };
+            item.Click += (_, _) =>
+            {
+                if (_viewModel is not null) _viewModel.SharpnessTileSize = size;
+            };
+            SharpnessSubItem.Items.Add(item);
+            _sharpnessTileItems.Add((item, size));
+        }
+    }
 
     /// <summary>表示対象のビューモデル。<see cref="MainPage"/> が生成後に注入する。</summary>
     public MainViewModel? ViewModel
@@ -112,6 +144,9 @@ public sealed partial class PhotoStatusBar : UserControl
         SharpnessCompactItem.IsChecked = _viewModel.SharpnessMode == SharpnessMode.Compact;
         SharpnessTenengradItem.IsChecked = _viewModel.SharpnessMode == SharpnessMode.Tenengrad;
         SharpnessAllItem.IsChecked = _viewModel.SharpnessMode == SharpnessMode.All;
+        // タイルサイズはモード「なし」でも選べる（次に表示したときそのサイズで計算される）。
+        foreach (var (item, size) in _sharpnessTileItems)
+            item.IsChecked = _viewModel.SharpnessTileSize == size;
 
         // プレビュー専用群はプレビュー時のみ有効。
         PreviewSubItem.IsEnabled = _viewModel.IsPreviewMode;
@@ -284,7 +319,8 @@ public sealed partial class PhotoStatusBar : UserControl
             s.MaxConcurrentDecodes = dialog.MaxConcurrentDecodes;
             s.RateBudget = dialog.RateBudget;
             s.RateWindowMs = dialog.RateWindowMs;
-            s.SharpnessTileSize = dialog.SharpnessTileSize;
+            // ViewModel 経由で書く＝メニューと同じ経路でプレビューが再計算する（Settings へも反映される）。
+            _viewModel.SharpnessTileSize = dialog.SharpnessTileSize;
             s.Save();
             // ズーム段・先読み・レート・キャッシュ予算・鮮鋭度タイルはプレビューへ即時反映（同時デコード数のみ再起動後）。
             SettingsChanged?.Invoke(this, EventArgs.Empty);

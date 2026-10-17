@@ -157,6 +157,7 @@ public partial class MainViewModel : ObservableObject
         GridKind = Settings.GridKind;
         GridReference = Settings.GridReference;
         SharpnessMode = Settings.SharpnessMode;
+        SharpnessTileSize = AppSettings.NormalizeSharpnessTileSize(Settings.SharpnessTileSize);
     }
 
     /// <summary>
@@ -611,6 +612,16 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(SharpnessCompactVisibility));
         OnPropertyChanged(nameof(SharpnessBasicVisibility));
     }
+
+    /// <summary>
+    /// 鮮鋭度解析のタイル一辺 px（<see cref="AppSettings.SharpnessTileSizeChoices"/> のいずれか）。メニュー（ハンバーガー／
+    /// メイン画像の右クリック）と設定ダイアログの共通の書き込み先。プレビューは変更通知を受けて再計算する。
+    /// </summary>
+    [ObservableProperty]
+    public partial int SharpnessTileSize { get; set; }
+
+    partial void OnSharpnessTileSizeChanged(int value) =>
+        Settings.SharpnessTileSize = value;  // in-memory。実保存は終了時の Settings.Save()（設定ダイアログ経由なら保存時）。
 
     /// <summary>鮮鋭度スコア表示モードを巡回する（None→コンパクト→基本→全手法→None）。S キーとメニューから共用。</summary>
     public void CycleSharpnessMode() =>
